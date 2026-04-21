@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAP BTP Purchase Approval System — P2P Extension</title>
+<style>
+  :root {
+    --sap-blue: #0070f2;
+    --sap-dark: #1a2944;
+    --sap-teal: #0a6e5e;
+    --sap-amber: #e9730c;
+    --sap-red: #bb0000;
+    --sap-green: #107e3e;
+    --color-background-primary: #ffffff;
+    --color-background-secondary: #f5f5f5;
+    --color-background-tertiary: #efefef;
+    --color-text-primary: #1a1a1a;
+    --color-text-secondary: #666666;
+    --color-border-tertiary: rgba(0,0,0,0.12);
+    --color-border-secondary: rgba(0,0,0,0.22);
+    --border-radius-md: 8px;
+    --border-radius-lg: 12px;
+    --font-sans: 'Segoe UI', system-ui, sans-serif;
+    --font-mono: 'Consolas', 'Courier New', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); background: var(--color-background-tertiary); }
+  .app { min-height: 100vh; }
+  .header {
+    background: var(--sap-dark);
+    color: #fff;
+    padding: 0 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 48px;
+  }
+  .header-brand { display: flex; align-items: center; gap: 10px; }
+  .header-brand .logo {
+    background: var(--sap-blue);
+    color: #fff; font-size: 11px; font-weight: 500;
+    padding: 3px 7px; border-radius: 4px; letter-spacing: 0.5px;
+  }
+  .header-brand .title { font-size: 14px; font-weight: 500; color: #e8eef7; }
+  .header-right { font-size: 12px; color: #9ab; display: flex; gap: 16px; align-items: center; }
+  .tab-bar {
+    background: var(--color-background-primary);
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    display: flex; gap: 0; padding: 0 20px;
+  }
+  .tab {
+    padding: 12px 18px; font-size: 13px; cursor: pointer;
+    color: var(--color-text-secondary); border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .tab.active { color: var(--sap-blue); border-bottom-color: var(--sap-blue); font-weight: 500; }
+  .tab:hover:not(.active) { color: var(--color-text-primary); background: var(--color-background-secondary); }
+  .content { padding: 20px; }
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .kpi-card {
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    padding: 16px;
+  }
+  .kpi-label { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .kpi-value { font-size: 28px; font-weight: 500; color: var(--color-text-primary); }
+  .kpi-sub { font-size: 11px; color: var(--color-text-secondary); margin-top: 4px; }
+  .section-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 12px; }
+  .card {
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    padding: 16px 20px;
+    margin-bottom: 16px;
+  }
+  .po-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .po-table th { font-size: 11px; color: var(--color-text-secondary); font-weight: 500; text-align: left; padding: 8px 12px; border-bottom: 0.5px solid var(--color-border-tertiary); text-transform: uppercase; letter-spacing: 0.4px; }
+  .po-table td { padding: 10px 12px; border-bottom: 0.5px solid var(--color-border-tertiary); color: var(--color-text-primary); vertical-align: middle; }
+  .po-table tr:last-child td { border-bottom: none; }
+  .po-table tr:hover td { background: var(--color-background-secondary); }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 500; }
+  .badge-pending { background: #fff3e0; color: #e65100; }
+  .badge-approved { background: #e8f5e9; color: #1b5e20; }
+  .badge-rejected { background: #ffebee; color: #b71c1c; }
+  .badge-draft { background: #f5f5f5; color: #666; }
+  .btn { padding: 6px 14px; border-radius: var(--border-radius-md); font-size: 12px; font-weight: 500; cursor: pointer; border: none; transition: opacity 0.15s; }
+  .btn:hover { opacity: 0.85; }
+  .btn-primary { background: var(--sap-blue); color: #fff; }
+  .btn-success { background: var(--sap-green); color: #fff; }
+  .btn-danger { background: var(--sap-red); color: #fff; }
+  .btn-outline { background: transparent; border: 0.5px solid var(--color-border-secondary); color: var(--color-text-primary); }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-field { display: flex; flex-direction: column; gap: 5px; }
+  .form-field label { font-size: 12px; color: var(--color-text-secondary); font-weight: 500; }
+  .form-field input, .form-field select { padding: 8px 10px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); font-size: 13px; background: var(--color-background-primary); color: var(--color-text-primary); outline: none; }
+  .form-field input:focus, .form-field select:focus { border-color: var(--sap-blue); }
+  .form-row-full { grid-column: 1 / -1; }
+  .btn-row { display: flex; gap: 8px; margin-top: 16px; }
+  .flow-steps { display: flex; align-items: center; gap: 0; margin-bottom: 20px; }
+  .flow-step { display: flex; align-items: center; gap: 6px; padding: 8px 16px; font-size: 12px; background: var(--color-background-secondary); color: var(--color-text-secondary); border: 0.5px solid var(--color-border-tertiary); }
+  .flow-step:first-child { border-radius: var(--border-radius-md) 0 0 var(--border-radius-md); }
+  .flow-step:last-child { border-radius: 0 var(--border-radius-md) var(--border-radius-md) 0; }
+  .flow-step.done { background: #e8f5e9; color: #1b5e20; border-color: #a5d6a7; }
+  .flow-step.active { background: #e3f0ff; color: var(--sap-blue); border-color: #90c4f9; font-weight: 500; }
+  .flow-arrow { font-size: 12px; color: var(--color-text-secondary); padding: 0 2px; }
+  .approval-panel { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); overflow: hidden; }
+  .approval-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 0.5px solid var(--color-border-tertiary); font-size: 13px; }
+  .approval-row:last-child { border-bottom: none; }
+  .approval-info { display: flex; flex-direction: column; gap: 2px; }
+  .approval-po { font-weight: 500; color: var(--color-text-primary); }
+  .approval-meta { font-size: 11px; color: var(--color-text-secondary); }
+  .approval-actions { display: flex; gap: 6px; }
+  .vendor-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: 20px; padding: 3px 10px; font-size: 12px; }
+  .vendor-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sap-blue); display: inline-block; }
+  .empty-state { text-align: center; padding: 40px; color: var(--color-text-secondary); font-size: 13px; }
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-lg); padding: 12px 18px; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); display: none; z-index: 999; max-width: 280px; }
+  .toast.show { display: block; animation: fadeIn 0.2s; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-brand">
+      <span class="logo">SAP BTP</span>
+      <span class="title">Purchase Approval System — P2P Extension</span>
+    </div>
+    <div class="header-right">
+      <span>John Manager</span>
+      <span style="background:#0070f2;color:#fff;padding:3px 8px;border-radius:4px;font-size:11px;">Approver Role</span>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <div class="tab active" onclick="showTab('dashboard',this)">Dashboard</div>
+    <div class="tab" onclick="showTab('create-po',this)">Create Purchase Order</div>
+    <div class="tab" onclick="showTab('approvals',this)">Approval Inbox</div>
+    <div class="tab" onclick="showTab('vendors',this)">Vendors</div>
+    <div class="tab" onclick="showTab('logs',this)">Audit Log</div>
+  </div>
+
+  <div class="content" id="main-content"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const state = {
+  vendors: [
+    { id: 'V001', name: 'Infosys Supplies Ltd', category: 'IT Hardware', contact: 'Ravi Kumar', status: 'Active' },
+    { id: 'V002', name: 'TechProcure India', category: 'Software', contact: 'Priya Sharma', status: 'Active' },
+    { id: 'V003', name: 'GreenBuild Corp', category: 'Infrastructure', contact: 'Amita Das', status: 'Active' },
+    { id: 'V004', name: 'FastLogix Co', category: 'Logistics', contact: 'Rajesh Nair', status: 'Inactive' },
+  ],
+  pos: [
+    { id: 'PO-2025-001', vendor: 'V001', material: 'Laptop – ThinkPad X1', qty: 10, price: 85000, total: 850000, status: 'Pending', date: '2025-04-10', requester: 'Arjun Patel', dept: 'Engineering' },
+    { id: 'PO-2025-002', vendor: 'V002', material: 'SAP S/4HANA License', qty: 1, price: 240000, total: 240000, status: 'Approved', date: '2025-04-08', requester: 'Meera Iyer', dept: 'Finance' },
+    { id: 'PO-2025-003', vendor: 'V003', material: 'Server Rack Unit', qty: 3, price: 120000, total: 360000, status: 'Rejected', date: '2025-04-07', requester: 'Suresh Rao', dept: 'IT Ops' },
+    { id: 'PO-2025-004', vendor: 'V001', material: 'Network Switch (48-port)', qty: 5, price: 32000, total: 160000, status: 'Pending', date: '2025-04-12', requester: 'Divya Singh', dept: 'Network' },
+    { id: 'PO-2025-005', vendor: 'V004', material: 'Office Furniture Set', qty: 20, price: 15000, total: 300000, status: 'Draft', date: '2025-04-13', requester: 'Karan Mehta', dept: 'Admin' },
+  ],
+  logs: [
+    { time: '2025-04-12 09:14', action: 'PO Created', po: 'PO-2025-004', user: 'Divya Singh' },
+    { time: '2025-04-10 11:32', action: 'PO Created', po: 'PO-2025-001', user: 'Arjun Patel' },
+    { time: '2025-04-08 14:05', action: 'PO Approved', po: 'PO-2025-002', user: 'John Manager' },
+    { time: '2025-04-07 16:44', action: 'PO Rejected', po: 'PO-2025-003', user: 'John Manager' },
+    { time: '2025-04-08 09:01', action: 'PO Created', po: 'PO-2025-002', user: 'Meera Iyer' },
+  ],
+  nextPO: 6
+};
+
+function fmt(n) { return '₹' + n.toLocaleString('en-IN'); }
+function badge(status) {
+  const cls = { Pending:'badge-pending', Approved:'badge-approved', Rejected:'badge-rejected', Draft:'badge-draft' };
+  return `<span class="badge ${cls[status]||'badge-draft'}">${status}</span>`;
+}
+function showToast(msg, type='info') {
+  const t = document.getElementById('toast');
+  const colors = { success: '#107e3e', error: '#bb0000', info: '#0070f2' };
+  t.style.borderLeftColor = colors[type]||colors.info;
+  t.style.borderLeftWidth = '3px';
+  t.innerHTML = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function showTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  const c = document.getElementById('main-content');
+  if (tab === 'dashboard') renderDashboard(c);
+  else if (tab === 'create-po') renderCreatePO(c);
+  else if (tab === 'approvals') renderApprovals(c);
+  else if (tab === 'vendors') renderVendors(c);
+  else if (tab === 'logs') renderLogs(c);
+}
+
+function renderDashboard(c) {
+  const pending = state.pos.filter(p=>p.status==='Pending').length;
+  const approved = state.pos.filter(p=>p.status==='Approved').length;
+  const totalSpend = state.pos.filter(p=>p.status==='Approved').reduce((a,b)=>a+b.total,0);
+  const pendingValue = state.pos.filter(p=>p.status==='Pending').reduce((a,b)=>a+b.total,0);
+  c.innerHTML = `
+    <div class="kpi-row">
+      <div class="kpi-card"><div class="kpi-label">Pending Approvals</div><div class="kpi-value" style="color:#e65100">${pending}</div><div class="kpi-sub">Awaiting manager action</div></div>
+      <div class="kpi-card"><div class="kpi-label">Approved This Month</div><div class="kpi-value" style="color:#107e3e">${approved}</div><div class="kpi-sub">Purchase orders cleared</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total Spend (Approved)</div><div class="kpi-value" style="font-size:20px">${fmt(totalSpend)}</div><div class="kpi-sub">Committed budget</div></div>
+      <div class="kpi-card"><div class="kpi-label">Value Pending</div><div class="kpi-value" style="font-size:20px;color:#e65100">${fmt(pendingValue)}</div><div class="kpi-sub">Blocked in workflow</div></div>
+    </div>
+    <div class="section-title">Recent Purchase Orders</div>
+    <div class="card" style="padding:0">
+      <table class="po-table">
+        <thead><tr><th>PO Number</th><th>Vendor</th><th>Material</th><th>Total Value</th><th>Requester</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          ${state.pos.slice(0,5).map(po => {
+            const v = state.vendors.find(v=>v.id===po.vendor);
+            return `<tr>
+              <td style="font-family:var(--font-mono);font-size:12px">${po.id}</td>
+              <td>${v?v.name:'—'}</td><td>${po.material}</td>
+              <td style="font-weight:500">${fmt(po.total)}</td>
+              <td>${po.requester}</td><td>${badge(po.status)}</td>
+              <td>${po.status==='Pending'?`<button class="btn btn-primary" style="font-size:11px;padding:4px 10px" onclick="quickApprove('${po.id}')">Review</button>`:''}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="section-title">BTP Integration Status</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="card">
+        <div style="font-size:12px;font-weight:500;margin-bottom:8px;color:var(--color-text-secondary)">OData Service — MM Module</div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="width:8px;height:8px;border-radius:50%;background:#107e3e;display:inline-block"></span>Connected · S/4HANA Cloud</div>
+        <div style="font-size:11px;color:var(--color-text-secondary);margin-top:6px">Last sync: 2 min ago</div>
+      </div>
+      <div class="card">
+        <div style="font-size:12px;font-weight:500;margin-bottom:8px;color:var(--color-text-secondary)">SAP BTP Workflow Service</div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="width:8px;height:8px;border-radius:50%;background:#107e3e;display:inline-block"></span>Active · ${pending} workflow(s) running</div>
+        <div style="font-size:11px;color:var(--color-text-secondary);margin-top:6px">Cloud Foundry · us10 region</div>
+      </div>
+    </div>`;
+}
+
+function quickApprove(id) {
+  const po = state.pos.find(p=>p.id===id);
+  if (po) {
+    po.status = 'Approved';
+    state.logs.unshift({ time: new Date().toISOString().slice(0,16).replace('T',' '), action: 'PO Approved', po: id, user: 'John Manager' });
+    showToast(`${id} approved successfully`, 'success');
+    renderDashboard(document.getElementById('main-content'));
+  }
+}
+
+function renderCreatePO(c) {
+  c.innerHTML = `
+    <div style="max-width:660px">
+      <div class="flow-steps">
+        <div class="flow-step done">1. Vendor Selection</div><div class="flow-arrow">›</div>
+        <div class="flow-step done">2. Material Entry</div><div class="flow-arrow">›</div>
+        <div class="flow-step active">3. PO Details</div><div class="flow-arrow">›</div>
+        <div class="flow-step">4. BTP Submission</div>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-bottom:16px">New Purchase Order</div>
+        <div class="form-grid">
+          <div class="form-field"><label>Vendor</label><select id="f-vendor">${state.vendors.filter(v=>v.status==='Active').map(v=>`<option value="${v.id}">${v.name}</option>`).join('')}</select></div>
+          <div class="form-field"><label>Department</label><select id="f-dept"><option>Engineering</option><option>Finance</option><option>IT Ops</option><option>Network</option><option>Admin</option><option>HR</option></select></div>
+          <div class="form-field form-row-full"><label>Material / Service Description</label><input type="text" id="f-material" placeholder="e.g. Laptop – Dell Latitude 5540"></div>
+          <div class="form-field"><label>Quantity</label><input type="number" id="f-qty" placeholder="1" min="1"></div>
+          <div class="form-field"><label>Unit Price (₹)</label><input type="number" id="f-price" placeholder="0" min="0"></div>
+          <div class="form-field"><label>Requester Name</label><input type="text" id="f-requester" placeholder="Your name"></div>
+          <div class="form-field"><label>Delivery Date</label><input type="date" id="f-date" value="2025-04-30"></div>
+        </div>
+        <div style="margin-top:16px;padding:12px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);font-size:13px">
+          <span style="color:var(--color-text-secondary)">Estimated Total: </span>
+          <span id="total-preview" style="font-weight:500">₹0</span>
+          <span id="approval-note" style="margin-left:12px;font-size:11px;color:#e65100"></span>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="submitPO()">Submit to BTP Workflow ↗</button>
+          <button class="btn btn-outline" onclick="saveDraft()">Save as Draft</button>
+        </div>
+      </div>
+    </div>`;
+  const q = document.getElementById('f-qty');
+  const p = document.getElementById('f-price');
+  function updateTotal() {
+    const total = (parseInt(q.value)||0) * (parseInt(p.value)||0);
+    document.getElementById('total-preview').textContent = fmt(total);
+    document.getElementById('approval-note').textContent = total > 100000 ? '⚠ Exceeds ₹1L — Manager approval required' : total > 0 ? '✓ Auto-approved under threshold' : '';
+  }
+  q.addEventListener('input', updateTotal);
+  p.addEventListener('input', updateTotal);
+}
+
+function submitPO() {
+  const vendor = document.getElementById('f-vendor').value;
+  const material = document.getElementById('f-material').value.trim();
+  const qty = parseInt(document.getElementById('f-qty').value)||0;
+  const price = parseInt(document.getElementById('f-price').value)||0;
+  const requester = document.getElementById('f-requester').value.trim();
+  const dept = document.getElementById('f-dept').value;
+  if (!material || !qty || !price || !requester) { showToast('Please fill all required fields', 'error'); return; }
+  const total = qty * price;
+  const id = `PO-2025-00${state.nextPO++}`;
+  const status = total > 100000 ? 'Pending' : 'Approved';
+  state.pos.unshift({ id, vendor, material, qty, price, total, status, date: '2025-04-18', requester, dept });
+  state.logs.unshift({ time: new Date().toISOString().slice(0,16).replace('T',' '), action: 'PO Created', po: id, user: requester });
+  showToast(`${id} submitted. Status: ${status}`, status==='Approved'?'success':'info');
+  document.querySelectorAll('.tab')[2].click();
+}
+
+function saveDraft() {
+  const material = document.getElementById('f-material').value.trim() || 'Untitled Material';
+  const id = `PO-2025-00${state.nextPO++}`;
+  state.pos.unshift({ id, vendor:'V001', material, qty:1, price:0, total:0, status:'Draft', date:'2025-04-18', requester:'Draft User', dept:'TBD' });
+  showToast(`Draft saved as ${id}`, 'info');
+}
+
+function renderApprovals(c) {
+  const pending = state.pos.filter(p=>p.status==='Pending');
+  c.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div>
+        <div class="section-title">Pending Approvals (${pending.length})</div>
+        ${pending.length === 0 ? `<div class="card"><div class="empty-state">No pending approvals — all clear!</div></div>` :
+        `<div class="approval-panel">
+          ${pending.map(po => {
+            const v = state.vendors.find(v=>v.id===po.vendor);
+            return `<div class="approval-row">
+              <div class="approval-info">
+                <div class="approval-po">${po.id}</div>
+                <div class="approval-meta">${v?v.name:'Unknown'} · ${po.material}</div>
+                <div class="approval-meta" style="margin-top:2px">By ${po.requester} · ${po.dept} · ${fmt(po.total)}</div>
+              </div>
+              <div class="approval-actions">
+                <button class="btn btn-success" onclick="decide('${po.id}','Approved')">Approve</button>
+                <button class="btn btn-danger" onclick="decide('${po.id}','Rejected')">Reject</button>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>`}
+      </div>
+      <div>
+        <div class="section-title">BTP Workflow Trace</div>
+        <div class="card" style="font-size:12px;font-family:var(--font-mono);color:var(--color-text-secondary);line-height:1.8">
+          [BTP] WorkflowService v3.2 initialized<br>
+          [BTP] Approval task routed → role: ApproverManager<br>
+          [BTP] OData callback: /api/po/approve registered<br>
+          [BTP] ${pending.length} task(s) active in queue<br>
+          [SAP MM] MM Module connection: ACTIVE<br>
+          [API] GET /odata/v4/MM_PurchaseOrder ready
+        </div>
+      </div>
+    </div>`;
+}
+
+function decide(id, action) {
+  const po = state.pos.find(p=>p.id===id);
+  if (po) {
+    po.status = action;
+    state.logs.unshift({ time: new Date().toISOString().slice(0,16).replace('T',' '), action: `PO ${action}`, po: id, user: 'John Manager' });
+    showToast(`${id} ${action.toLowerCase()} successfully`, action==='Approved'?'success':'error');
+    renderApprovals(document.getElementById('main-content'));
+  }
+}
+
+function renderVendors(c) {
+  c.innerHTML = `
+    <div class="section-title">Registered Vendors</div>
+    <div class="card" style="padding:0">
+      <table class="po-table">
+        <thead><tr><th>Vendor ID</th><th>Name</th><th>Category</th><th>Contact</th><th>Status</th></tr></thead>
+        <tbody>
+          ${state.vendors.map(v => `<tr>
+            <td style="font-family:var(--font-mono);font-size:12px">${v.id}</td>
+            <td><span class="vendor-chip"><span class="vendor-dot"></span>${v.name}</span></td>
+            <td>${v.category}</td><td>${v.contact}</td>
+            <td>${badge(v.status==='Active'?'Approved':'Rejected')}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function renderLogs(c) {
+  c.innerHTML = `
+    <div class="section-title">Audit Trail — BTP Event Log</div>
+    <div class="card" style="padding:0">
+      <table class="po-table">
+        <thead><tr><th>Timestamp</th><th>Event</th><th>PO Reference</th><th>Initiated By</th></tr></thead>
+        <tbody>
+          ${state.logs.map(l => `<tr>
+            <td style="font-family:var(--font-mono);font-size:12px;color:var(--color-text-secondary)">${l.time}</td>
+            <td>${l.action.includes('Approved')?'<span style="color:#107e3e">'+l.action+'</span>':l.action.includes('Rejected')?'<span style="color:#bb0000">'+l.action+'</span>':l.action}</td>
+            <td style="font-family:var(--font-mono);font-size:12px">${l.po}</td>
+            <td>${l.user}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+renderDashboard(document.getElementById('main-content'));
+</script>
+</body>
+</html>
